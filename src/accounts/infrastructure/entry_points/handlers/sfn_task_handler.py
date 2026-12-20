@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from accounts.application.composition.container import UseCases, get_container
-from accounts.domain.ports.messaging import IIdempotencyStore
-from accounts.domain.usecases.account_usecases import GetAccountUseCase
+from accounts.domain.accounts.ports.messaging import IIdempotencyStore
+from accounts.domain.accounts.usecases.account_usecases import GetAccountUseCase
 from accounts.infrastructure.helpers.masking import mask_account
 from accounts.infrastructure.helpers.observability import logger
 
@@ -48,7 +48,7 @@ def process_sfn_task(event: Event, deps: SfnDeps) -> dict[str, Any]:
         )
     account = deps.get.execute(account_id)
     logger.info("task de workflow procesada", extra={"account": mask_account(account).id})
-    return {"accountId": account.id, "status": account.status.value, "processed": is_first}
+    return {"accountId": account.id.value, "status": account.status.value, "processed": is_first}
 
 
 def handler(event: Event, _context: object = None) -> dict[str, Any]:

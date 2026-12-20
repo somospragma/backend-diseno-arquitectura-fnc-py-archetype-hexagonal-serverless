@@ -11,42 +11,44 @@ acoplar el adapter a un cliente concreto y facilitar el test con moto.
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import Any
 
 from boto3.dynamodb.conditions import Attr, ConditionBase, Key
 
-from accounts.domain.model.account import Account, AccountSearchCriteria, AccountStatus
-from accounts.domain.model.errors import TechnicalError
-from accounts.domain.ports.account_repository import IAccountRepository
+from accounts.domain.accounts.account.account import Account
+from accounts.domain.accounts.account.value_objects import AccountStatus
+from accounts.domain.accounts.criteria import AccountSearchCriteria
+from accounts.domain.accounts.ports.account_repository import AccountRepository
+from accounts.domain.shared.errors import TechnicalError
 
 
 def _to_item(account: Account) -> dict[str, Any]:
     return {
-        "id": account.id,
+        "id": account.id.value,
         "holderName": account.holder_name,
-        "email": account.email,
+        "email": account.email.value,
         "accountType": account.account_type,
         # DynamoDB no acepta float; se guarda como Decimal.
-        "balance": Decimal(str(account.balance)),
+        "balance": account.balance.amount,
         "status": account.status.value,
         "createdAt": account.created_at,
     }
 
 
 def _from_item(item: dict[str, Any]) -> Account:
-    return Account(
-        id=str(item["id"]),
+    # Rehidratacion: Account.restore no registra eventos de dominio.
+    return Account.restore(
+        account_id=str(item["id"]),
         holder_name=str(item["holderName"]),
         email=str(item["email"]),
         account_type=str(item["accountType"]),
-        balance=float(item["balance"]),
+        balance=item["balance"],
         status=AccountStatus(str(item["status"])),
         created_at=str(item["createdAt"]),
     )
 
 
-class AccountDynamoRepository(IAccountRepository):
+class AccountDynamoRepository(AccountRepository):
     def __init__(self, table: Any, status_index: str = "status-index") -> None:
         self._table = table
         self._status_index = status_index

@@ -19,6 +19,13 @@ dev = [
     "mypy>=1.13.0",
     "boto3-stubs[dynamodb,sns,events]>=1.35.0",
     "types-redis>=4.6.0",
+    # DDD tactico (ARQ-O-017): contratos de arquitectura, PBT (FIN-O-009) y parseo YAML (BIAN).
+    "import-linter>=2.1",
+    "hypothesis>=6.112.0",
+    "pyyaml>=6.0.2",
+    # Validacion XSD ISO 20022 (camt.053 v13/v08), Python puro. uv.lock se regenera en CI.
+    "xmlschema>=4.0.0",
+    "types-pyyaml>=6.0.12",
 ]
 
 [tool.uv]
@@ -36,8 +43,8 @@ addopts = "--cov=src --cov-report=term-missing --cov-fail-under=90 --strict-mark
 source = ["src"]
 branch = true
 omit = [
-    "src/application/composition/*",
-    "src/*/__init__.py",
+    "src/accounts/application/composition/*",
+    "src/**/__init__.py",
 ]
 
 [tool.coverage.report]
@@ -60,6 +67,10 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PL", "RUF"]
 ignore = ["PLR2004"]  # magic values en tests son aceptables
 
+[tool.ruff.lint.pylint]
+# Fabricas y metodos de negocio del agregado usan parametros keyword-only descriptivos.
+max-args = 8
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004", "S101"]
 
@@ -75,3 +86,58 @@ disallow_untyped_defs = true
 [[tool.mypy.overrides]]
 module = ["moto.*", "redis.*"]
 ignore_missing_imports = true
+
+# ---- Contratos de arquitectura (import-linter, ARQ-O-017) ----
+# Ejecutar: PYTHONPATH=src uv run lint-imports
+[tool.importlinter]
+root_packages = ["accounts"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Dominio no depende de infraestructura ni de aplicacion"
+type = "forbidden"
+source_modules = ["accounts.domain"]
+forbidden_modules = ["accounts.infrastructure", "accounts.application"]
+
+[[tool.importlinter.contracts]]
+name = "Dominio libre de frameworks (boto3, pydantic, powertools, redis)"
+type = "forbidden"
+source_modules = ["accounts.domain"]
+forbidden_modules = ["boto3", "botocore", "pydantic", "aws_lambda_powertools", "redis"]
+
+[[tool.importlinter.contracts]]
+name = "Dominio no importa el adaptador ISO 20022 (profile:iso20022)"
+type = "forbidden"
+source_modules = ["accounts.domain"]
+forbidden_modules = ["accounts.infrastructure.driven_adapters.iso20022"]
+
+[[tool.importlinter.contracts]]
+# Con un solo contexto la regla existe y pasa; al agregar un contexto, anadirlo a `modules`
+# (el shared kernel `accounts.domain.shared` es la unica dependencia comun permitida).
+name = "Bounded contexts independientes entre si"
+type = "independence"
+modules = ["accounts.domain.accounts"]
+
+[[tool.importlinter.contracts]]
+name = "Adaptadores de salida independientes entre si"
+type = "independence"
+modules = [
+    "accounts.infrastructure.driven_adapters.cache",
+    "accounts.infrastructure.driven_adapters.dynamodb",
+    "accounts.infrastructure.driven_adapters.eventbridge",
+    "accounts.infrastructure.driven_adapters.sns",
+    "accounts.infrastructure.driven_adapters.iso20022",
+]
+
+[[tool.importlinter.contracts]]
+name = "Nada del nucleo importa el modulo BIAN (profile:bian, borrable)"
+type = "forbidden"
+source_modules = [
+    "accounts.domain",
+    "accounts.application",
+    "accounts.infrastructure.driven_adapters",
+    "accounts.infrastructure.helpers",
+    "accounts.infrastructure.entry_points.handlers",
+    "accounts.infrastructure.entry_points.http",
+]
+forbidden_modules = ["accounts.infrastructure.entry_points.bian"]

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 
-from accounts.domain.model.errors import (
-    AccountNotFoundError,
+from accounts.domain.accounts.account.errors import AccountNotFoundError
+from accounts.domain.shared.errors import (
     BusinessError,
     DomainError,
+    DomainValidationError,
     TechnicalError,
 )
 from accounts.infrastructure.entry_points.http.response import (
@@ -77,3 +78,9 @@ def test_to_problem_desconocido_500() -> None:
     res = to_problem(RuntimeError("boom"))
     assert res["statusCode"] == 500
     assert json.loads(res["body"])["code"] == "ACC-500-001"
+
+
+def test_to_problem_domain_validation_error_es_400_con_codigo_de_catalogo() -> None:
+    res = to_problem(DomainValidationError("invalid"))
+    assert res["statusCode"] == 400
+    assert json.loads(res["body"])["code"] == "ACC-400-001"

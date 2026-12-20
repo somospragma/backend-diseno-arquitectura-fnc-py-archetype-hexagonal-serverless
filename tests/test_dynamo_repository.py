@@ -6,21 +6,15 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from accounts.domain.model.account import Account, AccountSearchCriteria, AccountStatus
-from accounts.domain.model.errors import TechnicalError
+from accounts.domain.accounts.account.value_objects import AccountStatus
+from accounts.domain.accounts.criteria import AccountSearchCriteria
+from accounts.domain.shared.errors import TechnicalError
 from accounts.infrastructure.driven_adapters.dynamodb.account_dynamo_repository import (
     AccountDynamoRepository,
 )
+from tests.fakes import make_account
 
-ACC = Account(
-    id="acc-1",
-    holder_name="Jane",
-    email="j@x.com",
-    account_type="SAVINGS",
-    balance=10.0,
-    status=AccountStatus.ACTIVE,
-    created_at="2026-01-01T00:00:00+00:00",
-)
+ACC = make_account()
 
 
 @pytest.fixture
@@ -51,8 +45,8 @@ def test_save_y_find(table: object) -> None:
     assert repo.save(ACC) == ACC
     found = repo.find_by_id("acc-1")
     assert found is not None
-    assert found.id == "acc-1"
-    assert found.balance == 10.0
+    assert found.id.value == "acc-1"
+    assert found.balance.to_float() == 10.0
 
 
 def test_find_inexistente_devuelve_none(table: object) -> None:
@@ -70,11 +64,11 @@ def test_exists_y_delete(table: object) -> None:
 def test_search_usa_query_con_gsi_y_filtro(table: object) -> None:
     repo = AccountDynamoRepository(table)
     repo.save(ACC)
-    repo.save(ACC.with_changes(id="acc-2", account_type="CHECKING"))
+    repo.save(make_account("acc-2", account_type="CHECKING"))
     out = repo.search(
         AccountSearchCriteria(status=AccountStatus.ACTIVE, account_type="SAVINGS"), 10
     )
-    assert [a.id for a in out] == ["acc-1"]
+    assert [a.id.value for a in out] == ["acc-1"]
 
 
 def test_search_por_holder_name(table: object) -> None:

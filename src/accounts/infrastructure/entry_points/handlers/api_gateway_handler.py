@@ -16,13 +16,14 @@ from typing import Any
 from pydantic import ValidationError
 
 from accounts.application.composition.container import UseCases, get_container
-from accounts.domain.model.account import AccountSearchCriteria, AccountStatus
-from accounts.domain.model.errors import BusinessError, DomainError, TechnicalError
-from accounts.domain.usecases.account_usecases import (
+from accounts.domain.accounts.account.value_objects import AccountStatus
+from accounts.domain.accounts.criteria import AccountSearchCriteria
+from accounts.domain.accounts.usecases.account_usecases import (
     CreateAccountInput,
     PatchAccountInput,
     ReplaceAccountInput,
 )
+from accounts.domain.shared.errors import BusinessError, DomainError, TechnicalError
 from accounts.infrastructure.entry_points.http.dto import (
     CreateAccountDto,
     PatchAccountDto,
@@ -66,7 +67,7 @@ def _account_to_json(account: Any) -> dict[str, Any]:
         "email": masked.email,
         "accountType": masked.account_type,
         "balance": masked.balance,
-        "status": masked.status.value,
+        "status": masked.status,
         "createdAt": masked.created_at,
     }
 

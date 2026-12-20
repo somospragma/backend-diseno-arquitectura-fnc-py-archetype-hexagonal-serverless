@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from accounts.domain.ports.cache import ICacheGateway
+from accounts.domain.accounts.ports.cache import ICacheGateway
 from accounts.infrastructure.helpers.observability import logger
 
 

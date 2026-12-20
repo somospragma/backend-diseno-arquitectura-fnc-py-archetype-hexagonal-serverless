@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 from accounts.application.composition.container import UseCases
-from accounts.domain.usecases.account_usecases import (
+from accounts.domain.accounts.usecases.account_usecases import (
     CreateAccountUseCase,
     DeleteAccountUseCase,
     GetAccountUseCase,
@@ -15,20 +15,21 @@ from accounts.infrastructure.entry_points.handlers.api_gateway_handler import (
     ApiDeps,
     route_api_gateway,
 )
-from tests.fakes import InMemoryAccountRepository
+from tests.fakes import InMemoryAccountRepository, RecordingEventPublisher
 
 BASE = "/api/v1/accounts"
 
 
 def _deps() -> ApiDeps:
     repo = InMemoryAccountRepository()
+    events = RecordingEventPublisher()
     return ApiDeps(
         use_cases=UseCases(
-            create=CreateAccountUseCase(repo),
+            create=CreateAccountUseCase(repo, events),
             get=GetAccountUseCase(repo),
-            update=UpdateAccountUseCase(repo),
-            patch=PatchAccountUseCase(repo),
-            delete=DeleteAccountUseCase(repo),
+            update=UpdateAccountUseCase(repo, events),
+            patch=PatchAccountUseCase(repo, events),
+            delete=DeleteAccountUseCase(repo, events),
             search=SearchAccountsUseCase(repo),
         )
     )
@@ -159,3 +160,22 @@ def test_post_search_devuelve_lista_enmascarada() -> None:
 def test_ruta_desconocida_404() -> None:
     res = route_api_gateway(_event("GET", "/otra/cosa"), _deps())
     assert res["statusCode"] == 404
+
+
+def test_invariante_de_dominio_violada_devuelve_400() -> None:
+    # 3 decimales: pasa el DTO (float >= 0) pero viola la escala del saldo (Money).
+    res = route_api_gateway(
+        _event(
+            "POST",
+            BASE,
+            body={
+                "holder_name": "Ada",
+                "email": "ada@x.com",
+                "account_type": "CHECKING",
+                "initial_balance": 1.234,
+            },
+        ),
+        _deps(),
+    )
+    assert res["statusCode"] == 400
+    assert json.loads(res["body"])["code"] == "ACC-400-001"

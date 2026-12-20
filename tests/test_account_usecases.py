@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
-from accounts.domain.model.account import Account, AccountSearchCriteria, AccountStatus
-from accounts.domain.model.errors import AccountNotFoundError
-from accounts.domain.usecases.account_usecases import (
+from accounts.domain.accounts.account.errors import AccountNotFoundError
+from accounts.domain.accounts.account.value_objects import AccountStatus
+from accounts.domain.accounts.criteria import AccountSearchCriteria
+from accounts.domain.accounts.usecases.account_usecases import (
     MAX_LIMIT,
     CreateAccountInput,
     CreateAccountUseCase,
@@ -16,46 +19,56 @@ from accounts.domain.usecases.account_usecases import (
     SearchAccountsUseCase,
     UpdateAccountUseCase,
 )
-from tests.fakes import InMemoryAccountRepository
+from accounts.domain.shared.errors import DomainValidationError
+from tests.fakes import InMemoryAccountRepository, RecordingEventPublisher, make_account
 
 
-def _seed(repo: InMemoryAccountRepository, account_id: str = "acc-1") -> Account:
-    account = Account(
-        id=account_id,
-        holder_name="Jane",
-        email="jane@x.com",
-        account_type="SAVINGS",
-        balance=10.0,
-        status=AccountStatus.ACTIVE,
-        created_at="2026-01-01T00:00:00+00:00",
-    )
-    return repo.save(account)
+def _seed(repo: InMemoryAccountRepository, account_id: str = "acc-1") -> None:
+    repo.save(make_account(account_id))
 
 
-def test_create_persiste_y_genera_id() -> None:
+def test_create_persiste_genera_id_y_publica_evento() -> None:
     repo = InMemoryAccountRepository()
-    out = CreateAccountUseCase(repo).execute(
+    events = RecordingEventPublisher()
+    out = CreateAccountUseCase(repo, events).execute(
         CreateAccountInput(
             holder_name="Ada", email="ada@x.com", account_type="CHECKING", initial_balance=5.0
         )
     )
-    assert out.id
+    assert out.id.value
     assert out.status == AccountStatus.ACTIVE
-    assert repo.find_by_id(out.id) is not None
+    assert repo.find_by_id(out.id.value) is not None
+    assert [e.type for e in events.events] == ["AccountCreated"]
+    assert events.events[0].aggregate_id == out.id.value
+    assert out.pull_events() == ()  # ya entregados al puerto
+
+
+def test_create_con_datos_invalidos_no_guarda_ni_publica() -> None:
+    repo = InMemoryAccountRepository()
+    events = RecordingEventPublisher()
+    with pytest.raises(DomainValidationError):
+        CreateAccountUseCase(repo, events).execute(
+            CreateAccountInput(
+                holder_name="Ada", email="no-email", account_type="CHECKING", initial_balance=5.0
+            )
+        )
+    assert repo.search(AccountSearchCriteria(), 10) == []
+    assert events.events == []
 
 
 def test_get_devuelve_o_falla() -> None:
     repo = InMemoryAccountRepository()
     _seed(repo)
-    assert GetAccountUseCase(repo).execute("acc-1").id == "acc-1"
+    assert GetAccountUseCase(repo).execute("acc-1").id.value == "acc-1"
     with pytest.raises(AccountNotFoundError):
         GetAccountUseCase(repo).execute("nope")
 
 
 def test_update_reemplaza_preservando_id_y_created_at() -> None:
     repo = InMemoryAccountRepository()
-    original = _seed(repo)
-    out = UpdateAccountUseCase(repo).execute(
+    _seed(repo)
+    events = RecordingEventPublisher()
+    out = UpdateAccountUseCase(repo, events).execute(
         "acc-1",
         ReplaceAccountInput(
             holder_name="New",
@@ -65,16 +78,17 @@ def test_update_reemplaza_preservando_id_y_created_at() -> None:
             status=AccountStatus.FROZEN,
         ),
     )
-    assert out.id == "acc-1"
-    assert out.created_at == original.created_at
+    assert out.id.value == "acc-1"
+    assert out.created_at == "2026-01-01T00:00:00+00:00"
     assert out.holder_name == "New"
     assert out.status == AccountStatus.FROZEN
+    assert [e.type for e in events.events] == ["AccountUpdated"]
 
 
 def test_update_inexistente_falla() -> None:
     repo = InMemoryAccountRepository()
     with pytest.raises(AccountNotFoundError):
-        UpdateAccountUseCase(repo).execute(
+        UpdateAccountUseCase(repo, RecordingEventPublisher()).execute(
             "x",
             ReplaceAccountInput(
                 holder_name="a",
@@ -89,21 +103,25 @@ def test_update_inexistente_falla() -> None:
 def test_patch_aplica_solo_campos_presentes() -> None:
     repo = InMemoryAccountRepository()
     _seed(repo)
-    out = PatchAccountUseCase(repo).execute("acc-1", PatchAccountInput(balance=42.0))
-    assert out.balance == 42.0
+    events = RecordingEventPublisher()
+    out = PatchAccountUseCase(repo, events).execute("acc-1", PatchAccountInput(balance=42.0))
+    assert out.balance.amount == Decimal("42")
     assert out.holder_name == "Jane"  # sin cambios
+    assert [e.type for e in events.events] == ["AccountUpdated"]
 
 
 def test_patch_inexistente_falla() -> None:
     repo = InMemoryAccountRepository()
     with pytest.raises(AccountNotFoundError):
-        PatchAccountUseCase(repo).execute("x", PatchAccountInput(email="z@x.com"))
+        PatchAccountUseCase(repo, RecordingEventPublisher()).execute(
+            "x", PatchAccountInput(email="z@x.com")
+        )
 
 
 def test_patch_actualiza_todos_los_campos() -> None:
     repo = InMemoryAccountRepository()
     _seed(repo)
-    out = PatchAccountUseCase(repo).execute(
+    out = PatchAccountUseCase(repo, RecordingEventPublisher()).execute(
         "acc-1",
         PatchAccountInput(
             holder_name="H",
@@ -113,22 +131,24 @@ def test_patch_actualiza_todos_los_campos() -> None:
             balance=1.0,
         ),
     )
-    assert (out.holder_name, out.email, out.account_type, out.status, out.balance) == (
-        "H",
-        "h@x.com",
-        "T",
-        AccountStatus.CLOSED,
-        1.0,
-    )
+    assert (
+        out.holder_name,
+        out.email.value,
+        out.account_type,
+        out.status,
+        out.balance.to_float(),
+    ) == ("H", "h@x.com", "T", AccountStatus.CLOSED, 1.0)
 
 
-def test_delete_borra_o_falla() -> None:
+def test_delete_borra_publica_o_falla() -> None:
     repo = InMemoryAccountRepository()
     _seed(repo)
-    DeleteAccountUseCase(repo).execute("acc-1")
+    events = RecordingEventPublisher()
+    DeleteAccountUseCase(repo, events).execute("acc-1")
     assert repo.find_by_id("acc-1") is None
+    assert [e.type for e in events.events] == ["AccountDeleted"]
     with pytest.raises(AccountNotFoundError):
-        DeleteAccountUseCase(repo).execute("acc-1")
+        DeleteAccountUseCase(repo, events).execute("acc-1")
 
 
 def test_search_aplica_tope_duro() -> None:

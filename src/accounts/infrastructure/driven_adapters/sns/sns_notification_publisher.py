@@ -7,14 +7,12 @@ tecnico sin propagarlo crudo.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from typing import Any
 
-from accounts.domain.model.account import AccountEvent
-from accounts.domain.model.errors import TechnicalError
-from accounts.domain.ports.messaging import INotificationPublisher
-
-SCHEMA_VERSION = "1"
+from accounts.domain.accounts.ports.messaging import INotificationPublisher
+from accounts.domain.shared.ddd import DomainEvent
+from accounts.domain.shared.errors import TechnicalError
+from accounts.infrastructure.driven_adapters.event_message import to_message
 
 
 class SnsNotificationPublisher(INotificationPublisher):
@@ -22,14 +20,14 @@ class SnsNotificationPublisher(INotificationPublisher):
         self._sns = sns_client
         self._topic_arn = topic_arn
 
-    def notify(self, event: AccountEvent) -> None:
-        message = {"schemaVersion": SCHEMA_VERSION, **asdict(event)}
+    def notify(self, event: DomainEvent) -> None:
+        message = to_message(event)
         try:
             self._sns.publish(
                 TopicArn=self._topic_arn,
                 Message=json.dumps(message),
                 MessageAttributes={
-                    "schemaVersion": {"DataType": "String", "StringValue": SCHEMA_VERSION},
+                    "schemaVersion": {"DataType": "String", "StringValue": event.schema_version},
                     "eventType": {"DataType": "String", "StringValue": event.type},
                 },
             )
