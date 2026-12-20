@@ -233,9 +233,7 @@ def test_actualiza_glosario_y_doc_bian(script: ModuleType, copy: Path) -> None:
     assert "CurrentAccountFacility" in glossary
 
 
-def test_es_idempotente(
-    script: ModuleType, copy: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_es_idempotente(script: ModuleType, copy: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert script.main(["--root", str(copy)]) == 0
     after_first = _snapshot(copy)
     capsys.readouterr()

@@ -134,4 +134,3 @@ def test_regla_contextos_detecta_dependencia_cruzada(tmp_path: Path) -> None:
     (tmp_path / "accounts" / "uc.py").write_text("import accounts.domain.billing.model\n")
     violations = rules.check_context_independence(tmp_path)
     assert violations == ["accounts/uc.py: importa el contexto billing"]
-

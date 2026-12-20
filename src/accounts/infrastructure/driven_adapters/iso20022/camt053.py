@@ -41,7 +41,6 @@ DEBIT = "DBIT"
 _XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>\n'
 
 
-
 class Iso20022FormatError(BusinessError):
     """El documento no es un camt.053 valido (para el subconjunto soportado)."""
 
@@ -94,9 +93,10 @@ def to_xml(
     amt.set("Ccy", statement.balance.currency.value)
     add(bal, "CdtDbtInd", DEBIT if amount < 0 else CREDIT)
     add(add(bal, "Dt"), "Dt", statement.statement_date.isoformat())
-    return _XML_DECLARATION + ET.tostring(
-        root, encoding="unicode", default_namespace=namespace(version)
-    )
+    # default_namespace= rechaza el atributo sin prefijo Ccy: se registra el namespace de la
+    # version como prefijo vacio antes de serializar (registro global; Lambda procesa de a uno).
+    ET.register_namespace("", namespace(version))
+    return _XML_DECLARATION + ET.tostring(root, encoding="unicode")
 
 
 def _required(parent: ET.Element, path: str, ns: dict[str, str]) -> ET.Element:
@@ -170,7 +170,8 @@ class Camt053BalanceStatementGateway(IBalanceStatementGateway):
         # Fail-fast: sin version inyectada se lee y valida ISO20022_CAMT053_VERSION al construir.
         self._version = version if version is not None else load_version()
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._id_factory = id_factory or (lambda: str(uuid.uuid4()))
+        # MsgId es Max35Text: uuid4().hex (32 caracteres) cabe; str(uuid4()) (36) no.
+        self._id_factory = id_factory or (lambda: uuid.uuid4().hex)
 
     def emit(self, statement: BalanceStatement) -> str:
         return to_xml(

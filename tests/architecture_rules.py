@@ -125,9 +125,7 @@ def _is_allowed_in_repository(leaf: object) -> bool:
     if issubclass(leaf, Entity):
         return False  # entidad interna (no raiz)
     return (
-        leaf in _PRIMITIVES
-        or issubclass(leaf, ValueObject)
-        or leaf.__name__.endswith("Criteria")
+        leaf in _PRIMITIVES or issubclass(leaf, ValueObject) or leaf.__name__.endswith("Criteria")
     )
 
 
