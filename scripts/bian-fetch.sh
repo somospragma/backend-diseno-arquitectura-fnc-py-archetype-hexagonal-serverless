@@ -24,8 +24,8 @@ sha256_of() {
 }
 
 mkdir -p "$DEST/asyncapi"
-curl -fsSL "$BASE/apis-iso20022_ext-ddd/oas3/yamls/CurrentAccount.yaml" -o "$DEST/CurrentAccount.yaml"
-curl -fsSL "$BASE/apis-iso20022_ext-ddd/asyncapi-3.x/yamls/CurrentAccount.yaml" -o "$DEST/asyncapi/CurrentAccount.yaml"
+curl --proto '=https' --tlsv1.2 -fsSL "$BASE/apis-iso20022_ext-ddd/oas3/yamls/CurrentAccount.yaml" -o "$DEST/CurrentAccount.yaml"
+curl --proto '=https' --tlsv1.2 -fsSL "$BASE/apis-iso20022_ext-ddd/asyncapi-3.x/yamls/CurrentAccount.yaml" -o "$DEST/asyncapi/CurrentAccount.yaml"
 
 cat > "$DEST/SOURCE" <<SRC
 repository: https://github.com/$REPO
