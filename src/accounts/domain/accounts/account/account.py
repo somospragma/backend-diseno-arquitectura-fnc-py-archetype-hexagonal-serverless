@@ -1,13 +1,15 @@
 """Agregado raiz Account (bounded context Accounts).
 
-Modelo rico: encapsula invariantes y registra eventos de dominio (`AccountOpened`,
-`AccountUpdated`, `AccountDeleted`). Sin setters publicos: el estado cambia solo por
-metodos de negocio. Framework-free (sin pydantic, boto3 ni ORM): la validacion de
-entrada vive en el borde HTTP y las invariantes aqui.
+Modelo rico: encapsula invariantes y registra eventos de dominio:
+`AccountOpened`, `AccountUpdated` y
+`AccountDeleted`.
+Sin setters publicos: el estado cambia solo por metodos de negocio.
+Framework-free (sin pydantic, boto3 ni ORM): la validacion de entrada
+vive en el borde HTTP y las invariantes aqui.
 
-Fabricas: `Account.open(...)` crea y registra `AccountOpened`; `Account.restore(...)`
-rehidrata desde persistencia SIN registrar eventos. El constructor es de uso interno
-(usar las fabricas).
+Fabricas: `Account.open(...)` crea y registra `AccountOpened`;
+`Account.restore(...)` rehidrata desde persistencia SIN registrar eventos.
+El constructor es de uso interno (usar las fabricas).
 """
 
 from __future__ import annotations
@@ -153,7 +155,10 @@ class Account(AggregateRoot[AccountId]):
         status: AccountStatus,
         now: datetime | None = None,
     ) -> None:
-        """Reemplazo total (PUT): preserva id y created_at. Registra `AccountUpdated`."""
+        """Reemplazo total (PUT): preserva id y created_at.
+
+        Registra `AccountUpdated`.
+        """
         new_holder = _text(holder_name, "holder_name", MAX_HOLDER_NAME_LENGTH)
         new_type = _text(account_type, "account_type", MAX_ACCOUNT_TYPE_LENGTH)
         new_email = EmailAddress(email)

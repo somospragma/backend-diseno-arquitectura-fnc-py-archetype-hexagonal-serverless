@@ -1,8 +1,8 @@
 """Puerto de persistencia del agregado Account (out).
 
-Un repositorio por agregado raiz: recibe y devuelve `Account`. Definido como Protocol:
-el dominio declara QUE necesita; la infraestructura provee el COMO. Sin herencia
-obligatoria ni imports de infraestructura.
+Un repositorio por agregado raiz: recibe y devuelve `Account`.
+Definido como Protocol: el dominio declara QUE necesita; la infraestructura
+provee el COMO. Sin herencia obligatoria ni imports de infraestructura.
 """
 
 from __future__ import annotations
