@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from accounts.domain.model.account import AccountEvent
+from accounts.domain.shared.ddd import DomainEvent
 
 
 class INotificationPublisher(Protocol):
     """Publicar notificaciones fan-out (SNS)."""
 
-    def notify(self, event: AccountEvent) -> None: ...
+    def notify(self, event: DomainEvent) -> None: ...
 
 
 class IEventPublisher(Protocol):
     """Publicar eventos de dominio a un bus (EventBridge)."""
 
-    def publish(self, event: AccountEvent) -> None: ...
+    def publish(self, event: DomainEvent) -> None: ...
 
 
 class IIdempotencyStore(Protocol):

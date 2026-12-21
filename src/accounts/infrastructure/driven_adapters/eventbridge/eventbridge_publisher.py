@@ -7,14 +7,12 @@ fallo tecnico.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from typing import Any
 
-from accounts.domain.model.account import AccountEvent
-from accounts.domain.model.errors import TechnicalError
-from accounts.domain.ports.messaging import IEventPublisher
-
-SCHEMA_VERSION = "1"
+from accounts.domain.accounts.ports.messaging import IEventPublisher
+from accounts.domain.shared.ddd import DomainEvent
+from accounts.domain.shared.errors import TechnicalError
+from accounts.infrastructure.driven_adapters.event_message import to_message
 
 
 class EventBridgePublisher(IEventPublisher):
@@ -23,8 +21,8 @@ class EventBridgePublisher(IEventPublisher):
         self._bus_name = bus_name
         self._source = source
 
-    def publish(self, event: AccountEvent) -> None:
-        detail = {"schemaVersion": SCHEMA_VERSION, **asdict(event)}
+    def publish(self, event: DomainEvent) -> None:
+        detail = to_message(event)
         try:
             res = self._client.put_events(
                 Entries=[

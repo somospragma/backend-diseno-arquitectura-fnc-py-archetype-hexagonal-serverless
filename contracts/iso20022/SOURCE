@@ -1,0 +1,15 @@
+origin: ISO 20022 Message Definitions (https://www.iso20022.org/iso-20022-message-definitions)
+license: definiciones publicas del ISO 20022 Registration Authority (revisar terminos de uso en el origen)
+files:
+  - message: camt.053.001.13 (BankToCustomerStatementV13)
+    version: "13"
+    archive: Bank-to-Customer Cash Management (camt), edicion 2024/2025
+    namespace: urn:iso:std:iso:20022:tech:xsd:camt.053.001.13
+    local: camt.053.001.13.xsd
+    sha256: 0b2fb63eb1bc61a62fac95af8d4033d28475ed3c92379268a66064807de0c3b1
+  - message: camt.053.001.08 (BankToCustomerStatementV08)
+    version: "08"
+    archive: Bank-to-Customer Cash Management (camt), edicion 2018/2019
+    namespace: urn:iso:std:iso:20022:tech:xsd:camt.053.001.08
+    local: camt.053.001.08.xsd
+    sha256: 338e9cb0c9989b5181802a7b773eece070d6815fc9d6483ac0579117bc24ccba

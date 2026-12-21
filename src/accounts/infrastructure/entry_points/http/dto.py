@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from accounts.domain.model.account import AccountStatus
+from accounts.domain.accounts.account.value_objects import AccountStatus
 
 
 class _Strict(BaseModel):

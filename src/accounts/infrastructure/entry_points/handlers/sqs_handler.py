@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from accounts.application.composition.container import get_container
-from accounts.domain.ports.messaging import IIdempotencyStore
+from accounts.domain.accounts.ports.messaging import IIdempotencyStore
 from accounts.infrastructure.helpers.observability import logger
 
 DEDUPE_TTL_SECONDS = 6 * 60 * 60  # 6h

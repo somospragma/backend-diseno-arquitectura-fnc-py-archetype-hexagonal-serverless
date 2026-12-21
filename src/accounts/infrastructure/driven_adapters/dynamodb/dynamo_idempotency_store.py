@@ -13,7 +13,7 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-from accounts.domain.ports.messaging import IIdempotencyStore
+from accounts.domain.accounts.ports.messaging import IIdempotencyStore
 
 
 class DynamoIdempotencyStore(IIdempotencyStore):

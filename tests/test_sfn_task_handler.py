@@ -2,24 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from accounts.domain.model.account import Account, AccountStatus
-from accounts.domain.model.errors import AccountNotFoundError
-from accounts.domain.usecases.account_usecases import GetAccountUseCase
+from accounts.domain.accounts.account.account import Account
+from accounts.domain.accounts.account.errors import AccountNotFoundError
+from accounts.domain.accounts.usecases.account_usecases import GetAccountUseCase
 from accounts.infrastructure.entry_points.handlers.sfn_task_handler import (
     SfnDeps,
     process_sfn_task,
 )
-from tests.fakes import InMemoryAccountRepository
+from tests.fakes import InMemoryAccountRepository, make_account
 
-ACC = Account(
-    id="acc-1",
-    holder_name="Jane",
-    email="j@x.com",
-    account_type="SAVINGS",
-    balance=10.0,
-    status=AccountStatus.ACTIVE,
-    created_at="2026-01-01T00:00:00+00:00",
-)
+ACC = make_account()
 
 
 class FakeIdempotencyStore:

@@ -17,7 +17,7 @@ from functools import lru_cache
 
 import boto3
 
-from accounts.domain.usecases.account_usecases import (
+from accounts.domain.accounts.usecases.account_usecases import (
     CreateAccountUseCase,
     DeleteAccountUseCase,
     GetAccountUseCase,
@@ -80,11 +80,11 @@ def get_container() -> Container:
         notification_publisher=notification_publisher,
         event_publisher=event_publisher,
         use_cases=UseCases(
-            create=CreateAccountUseCase(repository),
+            create=CreateAccountUseCase(repository, event_publisher),
             get=GetAccountUseCase(repository),
-            update=UpdateAccountUseCase(repository),
-            patch=PatchAccountUseCase(repository),
-            delete=DeleteAccountUseCase(repository),
+            update=UpdateAccountUseCase(repository, event_publisher),
+            patch=PatchAccountUseCase(repository, event_publisher),
+            delete=DeleteAccountUseCase(repository, event_publisher),
             search=SearchAccountsUseCase(repository),
         ),
     )

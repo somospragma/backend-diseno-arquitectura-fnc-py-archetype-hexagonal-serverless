@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from accounts.domain.model.errors import BusinessError, DomainError, TechnicalError
+from accounts.domain.shared.errors import BusinessError, DomainError, TechnicalError
 
 # Headers de seguridad en todas las respuestas HTML/JSON (API-O-006 / SEG).
 SECURITY_HEADERS: dict[str, str] = {

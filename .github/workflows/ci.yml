@@ -29,9 +29,30 @@ jobs:
         run: uv run ruff format --check src tests
       - name: TypeCheck (mypy)
         run: uv run mypy src
+      - name: Arquitectura (import-linter, ARQ-O-017)
+        run: PYTHONPATH=src uv run lint-imports
       # pytest exige cobertura 90% (--cov-fail-under=90 en pyproject.toml)
       - name: Test (pytest + coverage gate)
         run: uv run pytest
+      # Perfil BIAN (opcion A): el script es idempotente y falla claro si algo no existe.
+      # pytest ya prueba el script (tests/test_apply_bian_profile.py); aqui ademas se aplica
+      # sobre una copia temporal y se valida el resultado completo.
+      - name: BIAN profile (dry-run + check)
+        run: python3 scripts/apply-bian-profile.py --dry-run --check
+      - name: BIAN profile (aplicar sobre copia, lint, tipos, arquitectura y tests)
+        run: |
+          tmp="$(mktemp -d)"
+          rsync -a --exclude .venv --exclude .git --exclude __pycache__ --exclude .mypy_cache \
+            --exclude .ruff_cache --exclude .pytest_cache --exclude .coverage ./ "$tmp/"
+          python3 scripts/apply-bian-profile.py --root "$tmp"
+          cd "$tmp"
+          uv sync --frozen
+          uv run ruff check --fix --select I src tests
+          uv run ruff format src tests
+          uv run ruff check src tests
+          uv run mypy src
+          PYTHONPATH=src uv run lint-imports
+          uv run pytest
 
   dependencies:
     name: Dependency audit
@@ -72,7 +93,7 @@ jobs:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
-          curl -sSfL -o /tmp/gitleaks.tar.gz \
+          curl --proto '=https' --tlsv1.2 -sSfL -o /tmp/gitleaks.tar.gz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks

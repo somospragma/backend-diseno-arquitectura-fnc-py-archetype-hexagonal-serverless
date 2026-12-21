@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
 
 import boto3
 import pytest
 from moto import mock_aws
 
-from accounts.domain.model.account import AccountEvent
-from accounts.domain.model.errors import TechnicalError
+from accounts.domain.accounts.account.events import AccountOpened
+from accounts.domain.shared.errors import TechnicalError
+from accounts.infrastructure.driven_adapters.event_message import to_message
 from accounts.infrastructure.driven_adapters.eventbridge.eventbridge_publisher import (
     EventBridgePublisher,
 )
@@ -16,12 +19,7 @@ from accounts.infrastructure.driven_adapters.sns.sns_notification_publisher impo
     SnsNotificationPublisher,
 )
 
-EVENT = AccountEvent(
-    account_id="acc-1",
-    event_id="evt-1",
-    type="AccountCreated",
-    occurred_at="2026-01-01T00:00:00+00:00",
-)
+EVENT = AccountOpened.of("acc-1", datetime(2026, 1, 1, tzinfo=UTC))
 
 
 @pytest.fixture
@@ -80,3 +78,26 @@ def test_eventbridge_failed_entries_lanza_technical() -> None:
 
     with pytest.raises(TechnicalError):
         EventBridgePublisher(Failing(), "bus").publish(EVENT)
+
+
+def test_to_message_conserva_el_contrato_existente() -> None:
+    assert to_message(EVENT) == {
+        "schemaVersion": "1",
+        "account_id": "acc-1",
+        "event_id": EVENT.event_id,
+        "type": "AccountCreated",
+        "occurred_at": "2026-01-01T00:00:00+00:00",
+    }
+
+
+def test_eventbridge_envia_detail_type_y_detail_del_evento() -> None:
+    sent: list[dict[str, object]] = []
+
+    class Capturing:
+        def put_events(self, **kwargs: Any) -> dict[str, object]:
+            sent.extend(kwargs["Entries"])
+            return {"FailedEntryCount": 0}
+
+    EventBridgePublisher(Capturing(), "bus").publish(EVENT)
+    assert sent[0]["DetailType"] == "AccountCreated"
+    assert json.loads(str(sent[0]["Detail"]))["account_id"] == "acc-1"
