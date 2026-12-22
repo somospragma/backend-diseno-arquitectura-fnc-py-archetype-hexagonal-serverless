@@ -37,6 +37,8 @@ def process_sns_event(event: Event, deps: SnsDeps) -> None:
         deps.process(record)
         # Registrar solo tras el exito: si falla, el reintento de SNS lo vuelve a procesar.
         deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
+
+
 def _default_process(record: Record) -> None:
     sns = record.get("Sns", {})
     logger.info("procesando notificacion SNS", extra={"messageId": sns.get("MessageId")})

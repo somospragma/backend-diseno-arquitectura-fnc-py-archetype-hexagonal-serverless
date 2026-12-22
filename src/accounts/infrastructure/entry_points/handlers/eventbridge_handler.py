@@ -34,6 +34,8 @@ def process_eventbridge(event: Event, deps: EventBridgeDeps) -> None:
     deps.process(event)
     # Registrar solo tras el exito: si falla, el reintento de EventBridge lo vuelve a procesar.
     deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
+
+
 def _default_process(event: Event) -> None:
     logger.info(
         "procesando evento EventBridge",
