@@ -20,6 +20,9 @@ class FakeIdempotencyStore:
         self._seen.add(key)
         return True
 
+    def is_marked(self, key: str) -> bool:
+        return key in self._seen
+
 
 # ---- SQS ----
 
@@ -81,3 +84,35 @@ def test_eventbridge_procesa_y_deduplica() -> None:
     process_eventbridge(ev, deps)
     process_eventbridge(ev, deps)  # duplicado
     assert calls == ["e1"]
+
+
+def test_sqs_un_fallo_no_registra_la_clave_y_el_reintento_procesa() -> None:
+    seen: set[str] = set()
+    calls: list[str] = []
+
+    def process(record: dict) -> None:
+        calls.append(record["messageId"])
+        if len(calls) == 1:
+            raise RuntimeError("dependencia caida")
+
+    event = {"Records": [{"messageId": "m1"}]}
+    first = process_sqs_batch(event, SqsDeps(FakeIdempotencyStore(seen), process))
+    assert first == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+    assert "sqs:m1" not in seen
+    retry = process_sqs_batch(event, SqsDeps(FakeIdempotencyStore(seen), process))
+    assert retry == {"batchItemFailures": []}
+    assert calls == ["m1", "m1"]
+    assert "sqs:m1" in seen
+
+
+def test_eventbridge_un_fallo_no_registra_la_clave() -> None:
+    seen: set[str] = set()
+
+    def boom(_event: dict) -> None:
+        raise RuntimeError("boom")
+
+    try:
+        process_eventbridge({"id": "e9"}, EventBridgeDeps(FakeIdempotencyStore(seen), boom))
+    except RuntimeError:
+        pass
+    assert "eb:e9" not in seen

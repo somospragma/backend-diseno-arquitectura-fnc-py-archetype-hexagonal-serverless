@@ -38,15 +38,18 @@ def process_sfn_task(event: Event, deps: SfnDeps) -> dict[str, Any]:
     """Procesa un estado Task y devuelve la salida para el siguiente estado."""
     account_id = str(event["accountId"])
     execution_id = str(event["executionId"])
-    is_first = deps.idempotency_store.mark_if_first(
-        f"sfn:{execution_id}:{account_id}", DEDUPE_TTL_SECONDS
-    )
-    if not is_first:
+    key = f"sfn:{execution_id}:{account_id}"
+    already_processed = deps.idempotency_store.is_marked(key)
+    if already_processed:
         logger.info(
             "paso de workflow ya procesado; se omite (idempotencia)",
             extra={"executionId": execution_id, "accountId": account_id},
         )
     account = deps.get.execute(account_id)
+    # Registrar solo tras el exito: si el paso falla, el Retry del estado lo vuelve a procesar.
+    is_first = False
+    if not already_processed:
+        is_first = deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
     logger.info("task de workflow procesada", extra={"account": mask_account(account).id})
     return {"accountId": account.id.value, "status": account.status.value, "processed": is_first}
 

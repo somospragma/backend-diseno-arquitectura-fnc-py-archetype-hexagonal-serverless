@@ -22,9 +22,15 @@ class IEventPublisher(Protocol):
 class IIdempotencyStore(Protocol):
     """Idempotencia (SRV-O-002).
 
-    mark_if_first devuelve True SOLO la primera vez que se ve la clave; en
-    reprocesos (SQS/EventBridge at-least-once) devuelve False para saltar el
-    efecto. El TTL acota la ventana de deduplicacion.
+    Para entregas at-least-once (SQS/SNS/EventBridge): el consumidor consulta
+    is_marked, procesa y solo tras el exito registra con mark_if_first. Marcar
+    antes hace que un fallo se vea como duplicado. El TTL acota la ventana.
     """
 
-    def mark_if_first(self, key: str, ttl_seconds: int) -> bool: ...
+    def mark_if_first(self, key: str, ttl_seconds: int) -> bool:
+        """Registra la clave de forma atomica; True solo la primera vez."""
+        ...
+
+    def is_marked(self, key: str) -> bool:
+        """Consulta si la clave ya esta registrada, SIN registrarla."""
+        ...
