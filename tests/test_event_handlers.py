@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from accounts.infrastructure.entry_points.handlers.eventbridge_handler import (
     EventBridgeDeps,
     process_eventbridge,
@@ -111,8 +113,6 @@ def test_eventbridge_un_fallo_no_registra_la_clave() -> None:
     def boom(_event: dict) -> None:
         raise RuntimeError("boom")
 
-    try:
+    with pytest.raises(RuntimeError, match="boom"):
         process_eventbridge({"id": "e9"}, EventBridgeDeps(FakeIdempotencyStore(seen), boom))
-    except RuntimeError:
-        pass
     assert "eb:e9" not in seen
