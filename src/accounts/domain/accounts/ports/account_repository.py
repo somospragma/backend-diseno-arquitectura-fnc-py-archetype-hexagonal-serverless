@@ -13,7 +13,7 @@ from accounts.domain.accounts.account.account import Account
 from accounts.domain.accounts.criteria import AccountSearchCriteria
 
 
-class AccountRepository(Protocol):
+class IAccountRepository(Protocol):
     def save(self, account: Account) -> Account: ...
 
     def find_by_id(self, account_id: str) -> Account | None: ...

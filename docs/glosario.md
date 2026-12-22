@@ -10,7 +10,7 @@ Lenguaje ubicuo del contexto **Accounts** (arquetipo `accounts-serverless`, Pyth
 | Entity | Base de entidades internas (igualdad por identidad). El ejemplo no tiene entidades internas; la base existe y esta probada. |
 | Value object | Tipo inmutable, autovalidado e igual por valor: `@dataclass(frozen=True, slots=True)` marcado con `ValueObject` (`AccountId`, `EmailAddress`, `Money`, `CurrencyCode`, `MonetaryAmount`, `Iban`, `Bic`). |
 | Domain event | Hecho ocurrido en el dominio: `AccountOpened` (`AccountCreated`), `AccountUpdated` (`AccountUpdated`), `AccountDeleted` (`AccountDeleted`). El `type` es el codigo estable del contrato de mensajes (DetailType de EventBridge / atributo `eventType` de SNS). |
-| Repository | Puerto de persistencia por agregado raiz (`AccountRepository`): recibe y devuelve `Account`. |
+| Repository | Puerto de persistencia por agregado raiz (`IAccountRepository`): recibe y devuelve `Account`. |
 | Shared kernel | Codigo compartido del dominio sin dependencias: bases DDD, errores, value objects financieros (`src/accounts/domain/shared/`). |
 | CurrencyCode | Codigo de moneda ISO 4217 (lista cerrada embebida con minor units: JPY 0, USD 2, KWD 3). |
 | MonetaryAmount | Importe decimal exacto + `CurrencyCode`; la escala maxima la fija la moneda. |

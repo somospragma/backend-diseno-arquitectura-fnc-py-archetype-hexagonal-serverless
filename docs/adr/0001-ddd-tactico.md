@@ -28,8 +28,8 @@ obligatorio, con perfiles opcionales BIAN v14 e ISO 20022.
    publicacion ocurre siempre despues de guardar con exito, pero guardar y publicar no son
    atomicos: **brecha MSG-BP-005**. Si falla la publicacion el cambio queda guardado y la API
    responde 500. Mitigacion futura: tabla outbox + DynamoDB Streams.
-6. **Repositorio por agregado**: `AccountRepository` (Protocol; en Python no se usa prefijo
-   `I` para el repositorio). Recibe y devuelve `Account`. Las busquedas devuelven raices.
+6. **Repositorio por agregado**: `IAccountRepository` (Protocol con prefijo `I`, como el resto de los
+   puertos). Recibe y devuelve `Account`. Las busquedas devuelven raices.
 7. **Tests de arquitectura** (ARQ-O-017): `import-linter` (`[tool.importlinter]` en
    `pyproject.toml`, `lint-imports`) para dependencias, y `tests/test_architecture.py`
    (`tests/architecture_rules.py`) para el modelo: VO inmutables, raices sin setters ni

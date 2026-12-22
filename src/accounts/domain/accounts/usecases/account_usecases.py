@@ -18,7 +18,7 @@ from accounts.domain.accounts.account.account import Account
 from accounts.domain.accounts.account.errors import AccountNotFoundError
 from accounts.domain.accounts.account.value_objects import AccountStatus
 from accounts.domain.accounts.criteria import AccountSearchCriteria
-from accounts.domain.accounts.ports.account_repository import AccountRepository
+from accounts.domain.accounts.ports.account_repository import IAccountRepository
 from accounts.domain.accounts.ports.messaging import IEventPublisher
 
 MAX_LIMIT = 100
@@ -57,7 +57,7 @@ def _dispatch(account: Account, publisher: IEventPublisher) -> None:
 
 
 class CreateAccountUseCase:
-    def __init__(self, repo: AccountRepository, events: IEventPublisher) -> None:
+    def __init__(self, repo: IAccountRepository, events: IEventPublisher) -> None:
         self._repo = repo
         self._events = events
 
@@ -74,7 +74,7 @@ class CreateAccountUseCase:
 
 
 class GetAccountUseCase:
-    def __init__(self, repo: AccountRepository) -> None:
+    def __init__(self, repo: IAccountRepository) -> None:
         self._repo = repo
 
     def execute(self, account_id: str) -> Account:
@@ -87,7 +87,7 @@ class GetAccountUseCase:
 class UpdateAccountUseCase:
     """Reemplazo total (PUT), idempotente. Preserva id y created_at del existente."""
 
-    def __init__(self, repo: AccountRepository, events: IEventPublisher) -> None:
+    def __init__(self, repo: IAccountRepository, events: IEventPublisher) -> None:
         self._repo = repo
         self._events = events
 
@@ -110,7 +110,7 @@ class UpdateAccountUseCase:
 class PatchAccountUseCase:
     """Actualizacion parcial (PATCH): solo aplica los campos presentes."""
 
-    def __init__(self, repo: AccountRepository, events: IEventPublisher) -> None:
+    def __init__(self, repo: IAccountRepository, events: IEventPublisher) -> None:
         self._repo = repo
         self._events = events
 
@@ -131,7 +131,7 @@ class PatchAccountUseCase:
 
 
 class DeleteAccountUseCase:
-    def __init__(self, repo: AccountRepository, events: IEventPublisher) -> None:
+    def __init__(self, repo: IAccountRepository, events: IEventPublisher) -> None:
         self._repo = repo
         self._events = events
 
@@ -147,7 +147,7 @@ class DeleteAccountUseCase:
 class SearchAccountsUseCase:
     """Busqueda con tope duro: nunca colecciones ilimitadas (API-O-005)."""
 
-    def __init__(self, repo: AccountRepository) -> None:
+    def __init__(self, repo: IAccountRepository) -> None:
         self._repo = repo
 
     def execute(self, criteria: AccountSearchCriteria, limit: int = 20) -> list[Account]:

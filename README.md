@@ -41,7 +41,7 @@ src/accounts/
                                    # errors.py, currency.py, money.py (MonetaryAmount), iban.py, bic.py
     accounts/                      # bounded context Accounts
       account/                     # agregado raiz: account.py, value_objects.py, events.py, errors.py
-      ports/                       # AccountRepository, IIdempotencyStore, IEventPublisher,
+      ports/                       # IAccountRepository, IIdempotencyStore, IEventPublisher,
                                    # INotificationPublisher, ICacheGateway, IBalanceStatementGateway (Protocol)
       usecases/                    # Create/Get/Update/Patch/Delete/Search (orquestan el agregado)
       criteria.py                  # AccountSearchCriteria (no es parte del agregado)
@@ -90,7 +90,7 @@ Un micro = un bounded context. Mapa contexto -> agregado -> operaciones:
   `AccountId`, `EmailAddress`, `Money`, `AccountStatus`).
 - Los casos de uso guardan y DESPUES entregan `account.pull_events()` al puerto
   `IEventPublisher`. No hay outbox: brecha MSG-BP-005 (ver `docs/adr/0001-ddd-tactico.md`).
-- Un puerto de repositorio por agregado (`AccountRepository`): recibe y devuelve `Account`.
+- Un puerto de repositorio por agregado (`IAccountRepository`): recibe y devuelve `Account`.
 - Reglas verificadas en CI: `lint-imports` (dependencias) y `tests/test_architecture.py` (modelo).
 - Terminos en `docs/glosario.md`.
 ## Perfiles opcionales

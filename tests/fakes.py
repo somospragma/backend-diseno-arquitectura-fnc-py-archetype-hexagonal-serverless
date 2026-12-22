@@ -5,7 +5,7 @@ from __future__ import annotations
 from accounts.domain.accounts.account.account import Account
 from accounts.domain.accounts.account.value_objects import AccountStatus
 from accounts.domain.accounts.criteria import AccountSearchCriteria
-from accounts.domain.accounts.ports.account_repository import AccountRepository
+from accounts.domain.accounts.ports.account_repository import IAccountRepository
 from accounts.domain.accounts.ports.messaging import IEventPublisher
 from accounts.domain.shared.ddd import DomainEvent
 
@@ -32,7 +32,7 @@ def make_account(
     )
 
 
-class InMemoryAccountRepository(AccountRepository):
+class InMemoryAccountRepository(IAccountRepository):
     """Repositorio en memoria para probar los use cases sin infraestructura."""
 
     def __init__(self) -> None:

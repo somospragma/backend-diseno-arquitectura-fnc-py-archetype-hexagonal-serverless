@@ -34,7 +34,7 @@ def test_raices_de_agregado_sin_setters_publicos_ni_referencias_a_otras_raices()
 
 def test_repositorios_solo_usan_raices_primitivos_vo_y_criterios() -> None:
     ports = rules.repository_ports()
-    assert ports  # existe al menos AccountRepository
+    assert ports  # existe al menos IAccountRepository
     assert [v for port in ports for v in rules.check_repository_port(port)] == []
 
 
