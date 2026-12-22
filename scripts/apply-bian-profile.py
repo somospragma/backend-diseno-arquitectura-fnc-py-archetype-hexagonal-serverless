@@ -93,7 +93,7 @@ TOKENS: dict[str, str] = {
     "AccountDeleted": "CurrentAccountFacilityDeleted",
     "AccountId": "CurrentAccountFacilityId",
     "AccountStatus": "CurrentAccountFacilityStatus",
-    "AccountRepository": "CurrentAccountFacilityRepository",
+    "IAccountRepository": "ICurrentAccountFacilityRepository",
     "AccountNotFoundError": "CurrentAccountFacilityNotFoundError",
     "AccountSearchCriteria": "CurrentAccountFacilitySearchCriteria",
     "CreateAccountUseCase": "InitiateCurrentAccountFacilityUseCase",

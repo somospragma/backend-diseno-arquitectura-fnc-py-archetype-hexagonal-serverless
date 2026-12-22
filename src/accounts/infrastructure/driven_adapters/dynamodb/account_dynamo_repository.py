@@ -18,7 +18,7 @@ from boto3.dynamodb.conditions import Attr, ConditionBase, Key
 from accounts.domain.accounts.account.account import Account
 from accounts.domain.accounts.account.value_objects import AccountStatus
 from accounts.domain.accounts.criteria import AccountSearchCriteria
-from accounts.domain.accounts.ports.account_repository import AccountRepository
+from accounts.domain.accounts.ports.account_repository import IAccountRepository
 from accounts.domain.shared.errors import TechnicalError
 
 
@@ -48,7 +48,7 @@ def _from_item(item: dict[str, Any]) -> Account:
     )
 
 
-class AccountDynamoRepository(AccountRepository):
+class AccountDynamoRepository(IAccountRepository):
     def __init__(self, table: Any, status_index: str = "status-index") -> None:
         self._table = table
         self._status_index = status_index
