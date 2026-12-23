@@ -42,3 +42,14 @@ def test_guarda_ttl_futuro(table: object) -> None:
     store.mark_if_first("k2", 3600)
     item = table.get_item(Key={"id": "k2"})["Item"]  # type: ignore[attr-defined]
     assert int(item["expiresAt"]) > before
+
+
+def test_is_marked_no_registra_y_respeta_el_ttl(table: object) -> None:
+    store = DynamoIdempotencyStore(table)
+    assert store.is_marked("k3") is False
+    assert store.is_marked("k3") is False  # consultar no registra
+    store.mark_if_first("k3", 3600)
+    assert store.is_marked("k3") is True
+    expired = {"id": "vencida", "expiresAt": int(time.time()) - 1}
+    table.put_item(Item=expired)  # type: ignore[attr-defined]
+    assert store.is_marked("vencida") is False

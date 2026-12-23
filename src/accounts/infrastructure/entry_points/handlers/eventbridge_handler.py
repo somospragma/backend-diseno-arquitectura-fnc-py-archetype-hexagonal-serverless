@@ -27,11 +27,13 @@ class EventBridgeDeps:
 
 def process_eventbridge(event: Event, deps: EventBridgeDeps) -> None:
     event_id = str(event.get("id", ""))
-    is_first = deps.idempotency_store.mark_if_first(f"eb:{event_id}", DEDUPE_TTL_SECONDS)
-    if not is_first:
+    key = f"eb:{event_id}"
+    if deps.idempotency_store.is_marked(key):
         logger.info("evento EventBridge duplicado; se ignora", extra={"id": event_id})
         return
     deps.process(event)
+    # Registrar solo tras el exito: si falla, el reintento de EventBridge lo vuelve a procesar.
+    deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
 
 
 def _default_process(event: Event) -> None:

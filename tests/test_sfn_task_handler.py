@@ -24,6 +24,9 @@ class FakeIdempotencyStore:
         self._seen.add(key)
         return True
 
+    def is_marked(self, key: str) -> bool:
+        return key in self._seen
+
 
 def _deps(seen: set[str] | None = None, account: Account | None = ACC) -> SfnDeps:
     repo = InMemoryAccountRepository()

@@ -33,11 +33,13 @@ def process_sqs_batch(event: Event, deps: SqsDeps) -> dict[str, list[dict[str, s
     for record in event.get("Records", []):
         message_id = record.get("messageId", "")
         try:
-            is_first = deps.idempotency_store.mark_if_first(f"sqs:{message_id}", DEDUPE_TTL_SECONDS)
-            if not is_first:
+            key = f"sqs:{message_id}"
+            if deps.idempotency_store.is_marked(key):
                 logger.info("mensaje SQS duplicado; se ignora", extra={"messageId": message_id})
                 continue  # ya procesado: exito (no reintentar)
             deps.process(record)
+            # Registrar solo tras el exito: si falla, el reintento lo vuelve a procesar.
+            deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
         except Exception as err:
             logger.error(
                 "error procesando record SQS; se reintenta (partial batch failure)",

@@ -20,6 +20,11 @@ class DynamoIdempotencyStore(IIdempotencyStore):
     def __init__(self, table: Any) -> None:
         self._table = table
 
+    def is_marked(self, key: str) -> bool:
+        """Lectura consistente; una clave vencida por TTL (aun no borrada) no cuenta."""
+        item = self._table.get_item(Key={"id": key}, ConsistentRead=True).get("Item")
+        return item is not None and int(item.get("expiresAt", 0)) > int(time.time())
+
     def mark_if_first(self, key: str, ttl_seconds: int) -> bool:
         expires_at = int(time.time()) + ttl_seconds
         try:

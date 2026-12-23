@@ -30,11 +30,13 @@ def process_sns_event(event: Event, deps: SnsDeps) -> None:
     for record in event.get("Records", []):
         sns = record.get("Sns", {})
         message_id = sns.get("MessageId", "")
-        is_first = deps.idempotency_store.mark_if_first(f"sns:{message_id}", DEDUPE_TTL_SECONDS)
-        if not is_first:
+        key = f"sns:{message_id}"
+        if deps.idempotency_store.is_marked(key):
             logger.info("notificacion SNS duplicada; se ignora", extra={"messageId": message_id})
             continue
         deps.process(record)
+        # Registrar solo tras el exito: si falla, el reintento de SNS lo vuelve a procesar.
+        deps.idempotency_store.mark_if_first(key, DEDUPE_TTL_SECONDS)
 
 
 def _default_process(record: Record) -> None:
